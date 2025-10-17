@@ -7,6 +7,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.stream.Collectors;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class Controller {
@@ -42,30 +43,37 @@ public class Controller {
         byte[] data = body.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().add("Content-Type", "text/plain; charset=UTF-8");
         ex.sendResponseHeaders(200, data.length);
-        try (OutputStream os = ex.getResponseBody()) { os.write(data); }
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(data);
+        }
     }
 
     private void handleActionMultiple(com.sun.net.httpserver.HttpExchange ex) throws IOException {
-        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) { sendText(ex, 405, "Method Not Allowed"); return; }
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            sendText(ex, 405, "Method Not Allowed");
+            return;
+        }
         InputStream inputStream = ex.getRequestBody();
-        String result =  new BufferedReader(new InputStreamReader(inputStream))
+        String result = new BufferedReader(new InputStreamReader(inputStream))
                 .lines().parallel().collect(Collectors.joining("\n"));
         ObjectMapper mapper = new ObjectMapper();
 
         try {
             ActionDto actionDto = mapper.readValue(result, ActionDto.class);
-            System.out.println(actionDto.firstValue * actionDto.secondValue);
+            int resultMultiply = actionDto.firstValue * actionDto.secondValue;
+            System.out.println(resultMultiply);
+            ResultDto resultDto = new ResultDto(resultMultiply);
+            String jsonResponse = mapper.writeValueAsString(resultDto);
+            byte[] data = jsonResponse.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            ex.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
+            ex.sendResponseHeaders(200, data.length);
+            try (java.io.OutputStream os = ex.getResponseBody()) {
+                os.write(data);
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
-
-        String body = "ok";
-        byte[] data = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        ex.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
-        ex.sendResponseHeaders(200, data.length);
-        try (java.io.OutputStream os = ex.getResponseBody()) { os.write(data); }
     }
-
 
 
     // -------------------- Helpers --------------------
@@ -73,7 +81,9 @@ public class Controller {
         byte[] data = text.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().add("Content-Type", "text/plain; charset=UTF-8");
         ex.sendResponseHeaders(code, data.length);
-        try (OutputStream os = ex.getResponseBody()) { os.write(data); }
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(data);
+        }
     }
 
 }
