@@ -7,6 +7,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.stream.Collectors;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class Controller {
 
@@ -29,16 +30,6 @@ public class Controller {
         server.start();
         System.out.println("WebServer: http://" + bindAddr + ":" + port + "/");
     }
-//    private void handleAlarmTrigger(com.sun.net.httpserver.HttpExchange ex) throws IOException {
-//        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) { sendText(ex, 405, "Method Not Allowed"); return; }
-//        TestClass name1 = new TestClass("Name1");
-//        Gson gson = new Gson();
-//        String json = gson.toJson(name1);
-//        byte[] data = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-//        ex.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
-//        ex.sendResponseHeaders(200, data.length);
-//        try (java.io.OutputStream os = ex.getResponseBody()) { os.write(data); }
-//    }
 
     private void handleResult(HttpExchange ex) throws IOException {
         if (!"GET".equalsIgnoreCase(ex.getRequestMethod())) {
@@ -59,8 +50,14 @@ public class Controller {
         InputStream inputStream = ex.getRequestBody();
         String result =  new BufferedReader(new InputStreamReader(inputStream))
                 .lines().parallel().collect(Collectors.joining("\n"));
+        ObjectMapper mapper = new ObjectMapper();
 
-        System.out.printf(result);
+        try {
+            ActionDto actionDto = mapper.readValue(result, ActionDto.class);
+            System.out.println(actionDto.firstValue * actionDto.secondValue);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
 
         String body = "ok";
         byte[] data = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
